@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hearth & Beam Remodeling · Austin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,680&family=Outfit:wght@380;450;560&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="bg-[#f6f1e8] text-[#1c1915]">
+  <header class="mx-auto flex max-w-5xl items-center justify-between px-5 py-6">
+    <div>
+      <p class="text-xs uppercase tracking-[0.2em] text-[#8a6a52]">Austin remodeling</p>
+      <h1 class="font-display text-3xl">Hearth & Beam</h1>
+    </div>
+    <a href="/" class="rounded-full border border-[#d9cbb8] px-4 py-2 text-sm">Open the CRM</a>
+  </header>
+
+  <main class="mx-auto grid max-w-5xl gap-8 px-5 pb-28 md:grid-cols-[1.2fr_0.8fr]">
+    <section>
+      <h2 class="font-display text-5xl leading-tight">Kitchens, baths, and additions built for how you actually live.</h2>
+      <p class="mt-4 max-w-xl text-lg text-[#5c534a]">Tell us about the house. The assistant asks the same questions a project lead would, then the crew follows up with a free estimate.</p>
+      <div class="mt-8 grid gap-3 sm:grid-cols-3">
+        <div class="rounded-2xl bg-white p-4"><p class="font-display text-2xl">18 yrs</p><p class="text-sm text-[#6d6256]">Local crews</p></div>
+        <div class="rounded-2xl bg-white p-4"><p class="font-display text-2xl">Free</p><p class="text-sm text-[#6d6256]">Site visit estimate</p></div>
+        <div class="rounded-2xl bg-white p-4"><p class="font-display text-2xl">787xx</p><p class="text-sm text-[#6d6256]">Austin metro</p></div>
+      </div>
+    </section>
+
+    <form id="lead-form" class="rounded-3xl bg-white p-6 shadow-sm">
+      <h3 class="font-display text-2xl">Request a visit</h3>
+      <label class="mt-4 block text-sm">Name<input name="name" required class="mt-1 w-full rounded-xl border border-[#e4d8c6] px-3 py-2" /></label>
+      <label class="mt-3 block text-sm">Email<input name="email" type="email" required class="mt-1 w-full rounded-xl border border-[#e4d8c6] px-3 py-2" /></label>
+      <label class="mt-3 block text-sm">Phone<input name="phone" class="mt-1 w-full rounded-xl border border-[#e4d8c6] px-3 py-2" /></label>
+      <label class="mt-3 block text-sm">Project
+        <select name="projectType" class="mt-1 w-full rounded-xl border border-[#e4d8c6] px-3 py-2">
+          <option>Kitchen remodel</option>
+          <option>Bathroom remodel</option>
+          <option>Roof replacement</option>
+          <option>Home addition</option>
+          <option>Deck or patio</option>
+        </select>
+      </label>
+      <label class="mt-3 block text-sm">ZIP<input name="zip" class="mt-1 w-full rounded-xl border border-[#e4d8c6] px-3 py-2" placeholder="78704" /></label>
+      <label class="mt-3 block text-sm">What should we know?<textarea name="message" rows="3" class="mt-1 w-full rounded-xl border border-[#e4d8c6] px-3 py-2"></textarea></label>
+      <button class="mt-4 w-full rounded-xl bg-[#c45c26] px-4 py-3 text-white">Send project details</button>
+      <p id="form-status" class="mt-3 text-sm text-[#3f5c4c]"></p>
+    </form>
+  </main>
+
+  <script src="/embed.js" data-company="Hearth & Beam"></script>
+  <script>
+    const form = document.getElementById("lead-form");
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const data = Object.fromEntries(new FormData(form).entries());
+      const response = await fetch("/api/public/form", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      const payload = await response.json();
+      document.getElementById("form-status").textContent = payload.error
+        ? payload.error
+        : "Thanks. Your project is in the pipeline. Open the CRM to see it.";
+      if (!payload.error) form.reset();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+@import "tailwindcss";
+@source "../../public";
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --color-paper: #f6f1e8;
+  --color-ink: #1c1915;
+  --color-copper: #c45c26;
+  --color-forest: #24382e;
+  --color-moss: #3f5c4c;
+  --color-sand: #e7dccb;
+  --color-card: #fffdf9;
+}
+
+html, body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
