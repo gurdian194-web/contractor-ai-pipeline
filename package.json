@@ -1,0 +1,33 @@
+{
+  "name": "contractor-ai-pipeline",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI sales pipeline and mini-CRM for US home remodeling and construction contractors.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Iker Gurdian",
+  "scripts": {
+    "css": "tailwindcss -i ./src/styles/input.css -o ./public/styles.css --minify",
+    "build": "npm run css && tsc --noEmit",
+    "dev": "npm run css && wrangler dev --port 8787 --ip 127.0.0.1",
+    "start": "tsx server/node.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "db:migrate:local": "wrangler d1 migrations apply contractor-ai-pipeline --local",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261227.1",
+    "@hono/node-server": "^2.2.0",
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  },
+  "dependencies": {
+    "hono": "^5.0.6",
+    "pdf-lib": "^1.17.1",
+    "tsx": "^4.23.18"
+  }
+}
