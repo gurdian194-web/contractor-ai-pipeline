@@ -105,7 +105,7 @@ Copy `.env.example` to `.dev.vars` for local secrets. Do not commit real keys.
 | Name | Purpose |
 | --- | --- |
 | `RESEND_API_KEY` | Optional. Sends real email through Resend. |
-| `INBOUND_EMAIL_SECRET` | Optional shared secret for `POST /api/inbound/email`. |
+| `INBOUND_EMAIL_SECRET` | Required shared secret for `POST /api/inbound/email`. Send it in the `x-inbound-secret` header. |
 | `BOOKING_URL` | Fallback site-visit URL. The dashboard setting wins when saved. |
 | `LLM_MODEL` | Workers AI model id. Default `@cf/meta/llama-3.1-8b-instruct`. |
 | `DEMO_MODE` | Set in `wrangler.jsonc`. Email stays logged unless a Resend key is set. |
@@ -122,7 +122,7 @@ Dashboard settings cover company details, booking URL, follow-up days, tax rate,
 
 The Worker serves the dashboard, public capture routes, PDF downloads, and cron jobs. The hourly cron sends due follow-ups. The 13:00 UTC cron emails the owner digest.
 
-Point a mail provider’s inbound webhook at `POST /api/inbound/email` with JSON `{ "from", "subject", "text" }`.
+Point a mail provider’s inbound webhook at `POST /api/inbound/email` with JSON `{ "from", "subject", "text" }` and the `x-inbound-secret` header. The capture desk can still simulate an inbound email without that header.
 
 ## Project layout
 

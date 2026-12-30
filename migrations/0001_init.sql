@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS leads (
   last_outbound_at TEXT,
   followup_stopped INTEGER NOT NULL DEFAULT 0,
   notes TEXT,
+  chat_token TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );

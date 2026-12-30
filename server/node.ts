@@ -25,6 +25,7 @@ import { openSqlite } from "../src/sqlite-adapter";
 import { LogEmailProvider } from "../src/providers/email";
 import { ScriptedLlmProvider } from "../src/providers/llm";
 import { ensureSeeded } from "../src/seed";
+import { allowRequest, safePdfName } from "../src/security";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 mkdirSync(join(root, ".data"), { recursive: true });
@@ -48,17 +49,33 @@ const mime: Record<string, string> = {
   ".svg": "image/svg+xml",
 };
 
-function json(data: unknown, status = 200): Response {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
-  });
+function json(data: unknown, status = 200, publicRoute = false): Response {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (publicRoute) headers["Access-Control-Allow-Origin"] = "*";
+  return new Response(JSON.stringify(data), { status, headers });
 }
 
-async function handleApi(request: Request): Promise<Response> {
+function limited(ip: string, bucket: string, limit: number): boolean {
+  return allowRequest(`${bucket}:${ip}`, limit, 10 * 60 * 1000);
+}
+
+async function readBody(request: Request): Promise<unknown> {
+  const text = await request.text();
+  if (text.length > 32_000) throw new Error("Request is too large.");
+  return text ? JSON.parse(text) : {};
+}
+
+async function handleApi(request: Request, ip: string): Promise<Response> {
   const url = new URL(request.url);
+  const publicRoute = url.pathname.startsWith("/api/public/");
   try {
-    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type" } });
+    if (request.method === "OPTIONS") {
+      if (!publicRoute) return new Response(null, { status: 204 });
+      return new Response(null, {
+        status: 204,
+        headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Allow-Methods": "POST, OPTIONS" },
+      });
+    }
     if (url.pathname === "/api/health") return json({ ok: true, service: "contractor-ai-pipeline", runtime: "node-demo" });
     if (url.pathname === "/api/dashboard") return json(await listDashboard(env));
     if (url.pathname === "/api/prices") return json({ items: await listPrices(env) });
@@ -70,24 +87,40 @@ async function handleApi(request: Request): Promise<Response> {
     }
     const stageMatch = url.pathname.match(/^\/api\/leads\/([^/]+)\/stage$/);
     if (stageMatch && request.method === "POST") {
-      const body = await request.json() as { stage: string };
+      const body = await readBody(request) as { stage: string };
       return json({ lead: await updateStage(env, stageMatch[1]!, body.stage) });
     }
-    if (url.pathname === "/api/estimates" && request.method === "POST") return json(await createEstimate(env, await request.json() as never));
-    if (url.pathname === "/api/settings" && request.method === "POST") return json({ settings: await saveSettings(env, await request.json() as Record<string, string>) });
+    if (url.pathname === "/api/estimates" && request.method === "POST") return json(await createEstimate(env, await readBody(request) as never));
+    if (url.pathname === "/api/settings" && request.method === "POST") return json({ settings: await saveSettings(env, await readBody(request) as Record<string, string>) });
     if (url.pathname === "/api/demo/reset" && request.method === "POST") {
       await resetDemo(env);
       return json({ ok: true });
     }
+    if (url.pathname === "/api/demo/email" && request.method === "POST") {
+      if (!limited(ip, "demo-email", 20)) return json({ error: "Too many requests. Try again shortly." }, 429);
+      return json(await captureEmail(env, await readBody(request) as never));
+    }
     if (url.pathname === "/api/jobs/follow-ups" && request.method === "POST") return json(await runFollowUps(env));
     if (url.pathname === "/api/jobs/digest" && request.method === "POST") return json(await runDailyDigest(env));
-    if (url.pathname === "/api/public/form" && request.method === "POST") return json(await captureForm(env, await request.json() as never));
-    if (url.pathname === "/api/public/chat/start" && request.method === "POST") return json(await startChat(env, await request.json().catch(() => ({})) as never));
-    if (url.pathname === "/api/public/chat/message" && request.method === "POST") {
-      const body = await request.json() as { leadId: string; message: string };
-      return json(await chatTurn(env, body.leadId, body.message));
+    if (url.pathname === "/api/public/form" && request.method === "POST") {
+      if (!limited(ip, "form", 12)) return json({ error: "Too many requests. Try again shortly." }, 429, true);
+      return json(await captureForm(env, await readBody(request) as never), 200, true);
     }
-    if (url.pathname === "/api/inbound/email" && request.method === "POST") return json(await captureEmail(env, await request.json() as never));
+    if (url.pathname === "/api/public/chat/start" && request.method === "POST") {
+      if (!limited(ip, "chat-start", 12)) return json({ error: "Too many requests. Try again shortly." }, 429, true);
+      return json(await startChat(env, await readBody(request) as never), 200, true);
+    }
+    if (url.pathname === "/api/public/chat/message" && request.method === "POST") {
+      if (!limited(ip, "chat-message", 40)) return json({ error: "Too many requests. Try again shortly." }, 429, true);
+      const body = await readBody(request) as { leadId: string; chatToken: string; message: string };
+      return json(await chatTurn(env, body.leadId, body.message, body.chatToken), 200, true);
+    }
+    if (url.pathname === "/api/inbound/email" && request.method === "POST") {
+      const secret = process.env.INBOUND_EMAIL_SECRET;
+      if (!secret || request.headers.get("x-inbound-secret") !== secret) return json({ error: "Unauthorized" }, 401);
+      if (!limited(ip, "inbound-email", 30)) return json({ error: "Too many requests. Try again shortly." }, 429);
+      return json(await captureEmail(env, await readBody(request) as never));
+    }
     if (url.pathname === "/api/inbound/whatsapp" && request.method === "POST") {
       try {
         await whatsappInbound();
@@ -100,11 +133,16 @@ async function handleApi(request: Request): Promise<Response> {
     if (pdfMatch) {
       const pdf = await getEstimatePdf(env, pdfMatch[1]!);
       if (!pdf) return new Response("Estimate not found", { status: 404 });
-      return new Response(pdf.bytes, { headers: { "Content-Type": "application/pdf" } });
+      return new Response(pdf.bytes, {
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": `inline; filename="${safePdfName(pdf.number)}.pdf"`,
+        },
+      });
     }
     return json({ error: "Not found" }, 404);
   } catch (error) {
-    return json({ error: error instanceof Error ? error.message : "Request failed" }, 400);
+    return json({ error: error instanceof Error ? error.message : "Request failed" }, 400, publicRoute);
   }
 }
 
@@ -114,13 +152,23 @@ createServer(async (req, res) => {
   const url = new URL(req.url || "/", `http://${host}`);
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/estimates/")) {
     const chunks: Buffer[] = [];
-    for await (const chunk of req) chunks.push(chunk as Buffer);
+    let size = 0;
+    for await (const chunk of req) {
+      const buffer = chunk as Buffer;
+      size += buffer.length;
+      if (size > 32_000) {
+        res.writeHead(413, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Request is too large." }));
+        return;
+      }
+      chunks.push(buffer);
+    }
     const request = new Request(url, {
       method: req.method,
       headers: req.headers as HeadersInit,
       body: req.method === "GET" || req.method === "HEAD" ? undefined : Buffer.concat(chunks),
     });
-    const response = await handleApi(request);
+    const response = await handleApi(request, req.socket.remoteAddress || "local");
     res.writeHead(response.status, Object.fromEntries(response.headers));
     res.end(Buffer.from(await response.arrayBuffer()));
     return;

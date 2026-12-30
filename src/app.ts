@@ -12,6 +12,7 @@ import { bytesToBase64, renderEstimatePdf } from "./pdf/estimate-pdf";
 import { WhatsAppChannelStub } from "./providers/channels";
 import type { EmailProvider } from "./providers/email";
 import type { LlmProvider } from "./providers/llm";
+import { clip, optionalEmail, parseFollowupDays, parseTaxRate, safeBookingUrl } from "./security";
 import { ensureSeeded, seedDemo } from "./seed";
 
 export interface AppEnv {
@@ -44,6 +45,7 @@ interface LeadRow {
   last_outbound_at: string | null;
   followup_stopped: number;
   notes: string | null;
+  chat_token: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -84,6 +86,12 @@ async function getLead(db: SqlDb, leadId: string): Promise<LeadRow | null> {
   return db.prepare("SELECT * FROM leads WHERE id = ?").bind(leadId).first<LeadRow>();
 }
 
+function withoutChatToken(lead: LeadRow | null): Omit<LeadRow, "chat_token"> | null {
+  if (!lead) return null;
+  const { chat_token: _chatToken, ...visible } = lead;
+  return visible;
+}
+
 function answersFromLead(lead: LeadRow): QualificationAnswers {
   return {
     projectType: lead.project_type,
@@ -112,7 +120,7 @@ async function applyQualification(env: AppEnv, lead: LeadRow, answers: Qualifica
   const settings = await getSettings(env.db);
   const complete = missingQualificationFields(answers).length === 0;
   const stage: Stage = complete && lead.stage === "new" ? "qualified" : lead.stage;
-  const booking = scored.band === "hot" ? (settings.booking_url || env.bookingUrlFallback) : lead.booking_url;
+  const booking = scored.band === "hot" ? safeBookingUrl(settings.booking_url || env.bookingUrlFallback) : lead.booking_url;
   const at = nowIso();
   await env.db.prepare(`
     UPDATE leads SET
@@ -182,11 +190,21 @@ async function createLead(env: AppEnv, input: {
   return lead;
 }
 
+async function ensureChatTokenColumn(db: SqlDb): Promise<void> {
+  try {
+    await db.prepare("SELECT chat_token FROM leads LIMIT 1").first();
+  } catch {
+    await db.prepare("ALTER TABLE leads ADD COLUMN chat_token TEXT").run();
+  }
+}
+
 export async function bootstrap(env: AppEnv): Promise<void> {
+  await ensureChatTokenColumn(env.db);
   await ensureSeeded(env.db);
 }
 
 export async function resetDemo(env: AppEnv): Promise<void> {
+  await bootstrap(env);
   await seedDemo(env.db);
 }
 
@@ -223,7 +241,7 @@ export async function listDashboard(env: AppEnv) {
 
   return {
     settings,
-    leads: leads.results,
+    leads: leads.results.map((lead) => withoutChatToken(lead)),
     digest,
     metrics: {
       leads: total,
@@ -248,7 +266,7 @@ export async function getLeadDetail(env: AppEnv, leadId: string) {
   const followups = await env.db.prepare(
     "SELECT * FROM followups WHERE lead_id = ? ORDER BY step ASC",
   ).bind(leadId).all();
-  return { lead, messages: messages.results, estimates: estimates.results, followups: followups.results };
+  return { lead: withoutChatToken(lead), messages: messages.results, estimates: estimates.results, followups: followups.results };
 }
 
 export async function captureForm(env: AppEnv, input: {
@@ -261,50 +279,58 @@ export async function captureForm(env: AppEnv, input: {
   zip?: string;
 }) {
   await bootstrap(env);
-  const name = input.name?.trim();
+  const name = clip(input.name, 80);
   if (!name) throw new Error("Name is required.");
+  const email = optionalEmail(input.email);
+  const phone = clip(input.phone, 40) || null;
+  const message = clip(input.message, 2000);
+  const projectType = clip(input.projectType, 80);
+  const city = clip(input.city, 80);
+  const zip = clip(input.zip, 10);
   const lead = await createLead(env, {
     name,
-    email: input.email?.trim() || null,
-    phone: input.phone?.trim() || null,
+    email,
+    phone,
     source: "form",
-    notes: input.message ?? null,
+    notes: message || null,
   });
-  const body = input.message?.trim() || "Submitted the website form.";
+  const body = message || "Submitted the website form.";
   await addMessage(env.db, lead.id, "inbound", "form", body);
   const answers = extractAnswers(
-    [input.projectType, input.message, input.city, input.zip].filter(Boolean).join(". "),
+    [projectType, message, city, zip].filter(Boolean).join(". "),
     {
-      projectType: input.projectType || null,
-      city: input.city || (input.zip?.startsWith("787") ? "Austin" : null),
-      zip: input.zip || null,
-      scope: input.message || null,
+      projectType: projectType || null,
+      city: city || (zip.startsWith("787") ? "Austin" : null),
+      zip: zip || null,
+      scope: message || null,
     },
   );
   const updated = await applyQualification(env, lead, answers);
   const settings = await getSettings(env.db);
   await addMessage(env.db, lead.id, "outbound", "form", greeting(settings.company_name || "our team"));
-  return { lead: updated, nextPrompt: nextQualifierPrompt(answersFromLead(updated)) };
+  return { lead: withoutChatToken(updated), nextPrompt: nextQualifierPrompt(answersFromLead(updated)) };
 }
 
 export async function startChat(env: AppEnv, input: { name?: string; email?: string; phone?: string }) {
   await bootstrap(env);
   const settings = await getSettings(env.db);
   const lead = await createLead(env, {
-    name: input.name?.trim() || "Website visitor",
-    email: input.email?.trim() || null,
-    phone: input.phone?.trim() || null,
+    name: clip(input.name, 80) || "Website visitor",
+    email: optionalEmail(input.email),
+    phone: clip(input.phone, 40) || null,
     source: "chat",
   });
+  const chatToken = id();
+  await env.db.prepare("UPDATE leads SET chat_token = ? WHERE id = ?").bind(chatToken, lead.id).run();
   const hello = greeting(settings.company_name || "our team");
   await addMessage(env.db, lead.id, "outbound", "chat", hello);
-  return { leadId: lead.id, reply: hello };
+  return { leadId: lead.id, chatToken, reply: hello };
 }
 
-export async function chatTurn(env: AppEnv, leadId: string, message: string) {
+export async function chatTurn(env: AppEnv, leadId: string, message: string, chatToken: string) {
   const lead = await getLead(env.db, leadId);
-  if (!lead) throw new Error("Chat session not found.");
-  const text = message.trim();
+  if (!lead || !lead.chat_token || lead.chat_token !== chatToken) throw new Error("Chat session not found.");
+  const text = clip(message, 2000);
   if (!text) throw new Error("Message is required.");
   await addMessage(env.db, leadId, "inbound", "chat", text);
 
@@ -338,7 +364,7 @@ export async function chatTurn(env: AppEnv, leadId: string, message: string) {
     await env.db.prepare("UPDATE leads SET followup_stopped = 0 WHERE id = ?").bind(leadId).run();
     await scheduleFollowUps(env.db, leadId, nowIso());
   }
-  return { reply, lead: await getLead(env.db, leadId), done: missing.length === 0 };
+  return { reply, lead: withoutChatToken(await getLead(env.db, leadId)), done: missing.length === 0 };
 }
 
 function definedFields(input: Partial<QualificationAnswers>): Partial<QualificationAnswers> {
@@ -402,7 +428,14 @@ async function maybeLlmReply(env: AppEnv, lead: LeadRow, text: string, fallback:
 
 export async function captureEmail(env: AppEnv, payload: { from: string; subject?: string; text?: string }) {
   await bootstrap(env);
-  const parsed = parseInboundEmail(payload);
+  const parsed = parseInboundEmail({
+    from: clip(payload.from, 200),
+    subject: clip(payload.subject, 200),
+    text: clip(payload.text, 8000),
+  });
+  parsed.name = clip(parsed.name, 80) || "Inbound lead";
+  parsed.subject = clip(parsed.subject, 200) || "Project inquiry";
+  parsed.body = clip(parsed.body, 8000) || "(empty message)";
   const existing = await env.db.prepare("SELECT * FROM leads WHERE email = ? ORDER BY created_at DESC").bind(parsed.email).first<LeadRow>();
   const lead = existing ?? await createLead(env, {
     name: parsed.name,
@@ -419,7 +452,7 @@ export async function captureEmail(env: AppEnv, payload: { from: string; subject
     .bind(parsed.phone, nowIso(), lead.id).run();
   const answers = extractAnswers(`${parsed.subject}. ${parsed.body}`, answersFromLead(lead));
   const updated = await applyQualification(env, lead, answers);
-  return { lead: updated };
+  return { lead: withoutChatToken(updated) };
 }
 
 export async function updateStage(env: AppEnv, leadId: string, stage: string) {
@@ -431,7 +464,7 @@ export async function updateStage(env: AppEnv, leadId: string, stage: string) {
     await env.db.prepare("UPDATE followups SET status = 'cancelled' WHERE lead_id = ? AND status = 'scheduled'").bind(leadId).run();
   }
   await logActivity(env.db, leadId, "stage", `Moved to ${stage}.`);
-  return getLead(env.db, leadId);
+  return withoutChatToken(await getLead(env.db, leadId));
 }
 
 export async function listPrices(env: AppEnv) {
@@ -457,12 +490,19 @@ export async function createEstimate(env: AppEnv, input: {
   scope?: string;
   photos?: string[];
 }) {
-  const lead = await getLead(env.db, input.leadId);
+  const lead = await getLead(env.db, clip(input.leadId, 80));
   if (!lead) throw new Error("Lead not found.");
+  const lines = (input.lines ?? []).slice(0, 40).map((line) => {
+    const quantity = Number(line.quantity);
+    if (!Number.isFinite(quantity) || quantity < 0 || quantity > 100000) throw new Error("Enter a valid quantity.");
+    return { priceItemId: clip(line.priceItemId, 80), quantity };
+  });
+  const scope = clip(input.scope, 2000);
+  const photos = (input.photos ?? []).slice(0, 5).map((photo) => clip(photo, 120)).filter(Boolean);
   const catalog = await listPrices(env);
   const settings = await getSettings(env.db);
   const taxRate = Number(settings.tax_rate || "0");
-  const totals = calculateEstimate(catalog, input.lines, taxRate);
+  const totals = calculateEstimate(catalog, lines, taxRate);
   const count = await env.db.prepare("SELECT COUNT(*) AS count FROM estimates").first<{ count: number }>();
   const number = `HB-${1000 + (count?.count ?? 0) + 1}`;
   const pdf = await renderEstimatePdf({
@@ -474,7 +514,7 @@ export async function createEstimate(env: AppEnv, input: {
     clientName: lead.name,
     clientEmail: lead.email || "",
     projectType: lead.project_type || "Remodeling project",
-    scope: input.scope || lead.scope || "",
+    scope: scope || lead.scope || "",
     city: [lead.city, lead.zip].filter(Boolean).join(" "),
     totals,
     issuedOn: new Date().toISOString().slice(0, 10),
@@ -489,7 +529,7 @@ export async function createEstimate(env: AppEnv, input: {
     estimateId,
     lead.id,
     number,
-    JSON.stringify({ lines: totals.lines, photos: input.photos?.length ?? 0, scope: input.scope || lead.scope }),
+    JSON.stringify({ lines: totals.lines, photos: photos.length, scope: scope || lead.scope }),
     totals.totalCents,
     pdfBase64,
     lead.email ? at : null,
@@ -523,10 +563,21 @@ export async function getEstimatePdf(env: AppEnv, estimateId: string): Promise<{
 }
 
 export async function saveSettings(env: AppEnv, patch: Record<string, string>) {
-  const allowed = ["company_name", "company_phone", "company_email", "company_city", "owner_name", "owner_email", "booking_url", "followup_days", "tax_rate", "service_area"];
-  for (const key of allowed) {
-    if (typeof patch[key] === "string") await setSetting(env.db, key, patch[key]);
+  const limits: Record<string, number> = {
+    company_name: 80,
+    company_phone: 40,
+    company_city: 80,
+    owner_name: 80,
+    service_area: 160,
+  };
+  for (const [key, max] of Object.entries(limits)) {
+    if (typeof patch[key] === "string") await setSetting(env.db, key, clip(patch[key], max));
   }
+  if (typeof patch.company_email === "string") await setSetting(env.db, "company_email", optionalEmail(patch.company_email) ?? "");
+  if (typeof patch.owner_email === "string") await setSetting(env.db, "owner_email", optionalEmail(patch.owner_email) ?? "");
+  if (typeof patch.booking_url === "string") await setSetting(env.db, "booking_url", safeBookingUrl(patch.booking_url));
+  if (typeof patch.followup_days === "string") await setSetting(env.db, "followup_days", JSON.stringify(parseFollowupDays(patch.followup_days)));
+  if (typeof patch.tax_rate === "string") await setSetting(env.db, "tax_rate", parseTaxRate(patch.tax_rate));
   return getSettings(env.db);
 }
 

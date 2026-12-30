@@ -21,6 +21,7 @@ import {
 } from "./app";
 import { createEmailProvider } from "./providers/email";
 import { createLlmProvider } from "./providers/llm";
+import { allowRequest, clientKey, safePdfName } from "./security";
 
 type Bindings = {
   DB: D1Database;
@@ -42,8 +43,16 @@ function appEnv(env: Bindings): AppEnv {
   };
 }
 
+function limited(request: Request, bucket: string, limit: number): boolean {
+  return allowRequest(`${bucket}:${clientKey(request)}`, limit, 10 * 60 * 1000);
+}
+
 const app = new Hono<{ Bindings: Bindings }>();
-app.use("/api/*", cors());
+app.use("/api/public/*", cors({
+  origin: "*",
+  allowMethods: ["POST", "OPTIONS"],
+  allowHeaders: ["Content-Type"],
+}));
 
 app.onError((error, c) => {
   console.error(JSON.stringify({ event: "request.error", message: error.message }));
@@ -73,7 +82,7 @@ app.get("/api/estimates/:id/pdf", async (c) => {
   return new Response(pdf.bytes, {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename="${pdf.number}.pdf"`,
+      "Content-Disposition": `inline; filename="${safePdfName(pdf.number)}.pdf"`,
     },
   });
 });
@@ -82,22 +91,32 @@ app.post("/api/demo/reset", async (c) => {
   await resetDemo(appEnv(c.env));
   return c.json({ ok: true });
 });
+app.post("/api/demo/email", async (c) => {
+  if (!limited(c.req.raw, "demo-email", 20)) return c.json({ error: "Too many requests. Try again shortly." }, 429);
+  return c.json(await captureEmail(appEnv(c.env), await c.req.json()));
+});
 app.post("/api/jobs/follow-ups", async (c) => c.json(await runFollowUps(appEnv(c.env))));
 app.post("/api/jobs/digest", async (c) => c.json(await runDailyDigest(appEnv(c.env))));
 app.get("/api/email-log", async (c) => c.json({ messages: await listEmailLog(appEnv(c.env)) }));
 
-app.post("/api/public/form", async (c) => c.json(await captureForm(appEnv(c.env), await c.req.json())));
+app.post("/api/public/form", async (c) => {
+  if (!limited(c.req.raw, "form", 12)) return c.json({ error: "Too many requests. Try again shortly." }, 429);
+  return c.json(await captureForm(appEnv(c.env), await c.req.json()));
+});
 app.post("/api/public/chat/start", async (c) => {
+  if (!limited(c.req.raw, "chat-start", 12)) return c.json({ error: "Too many requests. Try again shortly." }, 429);
   const body = await c.req.json().catch(() => ({})) as { name?: string; email?: string; phone?: string };
   return c.json(await startChat(appEnv(c.env), body));
 });
 app.post("/api/public/chat/message", async (c) => {
-  const body = await c.req.json<{ leadId: string; message: string }>();
-  return c.json(await chatTurn(appEnv(c.env), body.leadId, body.message));
+  if (!limited(c.req.raw, "chat-message", 40)) return c.json({ error: "Too many requests. Try again shortly." }, 429);
+  const body = await c.req.json<{ leadId: string; chatToken: string; message: string }>();
+  return c.json(await chatTurn(appEnv(c.env), body.leadId, body.message, body.chatToken));
 });
 app.post("/api/inbound/email", async (c) => {
   const secret = c.env.INBOUND_EMAIL_SECRET;
-  if (secret && c.req.header("x-inbound-secret") !== secret) return c.json({ error: "Unauthorized" }, 401);
+  if (!secret || c.req.header("x-inbound-secret") !== secret) return c.json({ error: "Unauthorized" }, 401);
+  if (!limited(c.req.raw, "inbound-email", 30)) return c.json({ error: "Too many requests. Try again shortly." }, 429);
   return c.json(await captureEmail(appEnv(c.env), await c.req.json()));
 });
 app.post("/api/inbound/whatsapp", async (c) => {
