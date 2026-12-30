@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hearth & Beam Pipeline</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,680&family=Outfit:wght@380;450;560;650&display=swap" rel="stylesheet" />
+  <link rel="icon" href="/favicon.svg" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="min-h-screen overflow-x-hidden">
+  <div class="mx-auto flex min-h-screen w-full max-w-[1440px]">
+    <aside class="hidden w-64 shrink-0 border-r border-[#e4d8c6] bg-[#24382e] px-5 py-6 text-[#f6f1e8] md:flex md:flex-col">
+      <p class="text-xs uppercase tracking-[0.22em] text-[#e7c7b2]">NORTA demo</p>
+      <h1 class="font-display mt-2 text-3xl leading-none">Hearth & Beam</h1>
+      <p class="mt-3 text-sm text-[#d9cfc0]">Sales pipeline for a remodeling crew.</p>
+      <nav class="mt-8 space-y-1 text-sm">
+        <button data-view="pipeline" class="nav-btn w-full rounded-xl px-3 py-2 text-left">Pipeline</button>
+        <button data-view="today" class="nav-btn w-full rounded-xl px-3 py-2 text-left">Today’s calls</button>
+        <button data-view="estimate" class="nav-btn w-full rounded-xl px-3 py-2 text-left">Free estimate</button>
+        <button data-view="inbox" class="nav-btn w-full rounded-xl px-3 py-2 text-left">Capture desk</button>
+        <button data-view="settings" class="nav-btn w-full rounded-xl px-3 py-2 text-left">Settings</button>
+      </nav>
+      <div class="mt-auto space-y-2 pt-8 text-sm">
+        <a href="/site.html" class="block rounded-xl bg-[#c45c26] px-3 py-2 text-center text-white">Open demo website</a>
+        <button id="reset-demo" class="w-full rounded-xl border border-[#6d8578] px-3 py-2">Reset sample data</button>
+      </div>
+    </aside>
+
+    <main class="min-w-0 flex-1 px-4 py-5 md:px-8">
+      <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p class="text-xs uppercase tracking-[0.18em] text-[#8a6a52]">Contractor CRM</p>
+          <h2 id="view-title" class="font-display text-4xl">Pipeline</h2>
+        </div>
+        <p id="status" class="text-sm text-[#6d6256]">Loading sample jobs…</p>
+      </header>
+
+      <section id="metrics" class="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-5"></section>
+      <section id="view"></section>
+    </main>
+  </div>
+
+  <div id="drawer" class="fixed inset-y-0 right-0 z-20 hidden w-full max-w-xl overflow-y-auto border-l border-[#e4d8c6] bg-[#fffdf9] p-6 shadow-2xl"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
