@@ -5,7 +5,20 @@ export interface ChatMessage {
 
 export interface LlmProvider {
   readonly name: string;
+  readonly model: string;
   complete(messages: ChatMessage[]): Promise<string>;
+}
+
+function readModelText(result: unknown): string {
+  if (typeof result === "string") return result;
+  if (!result || typeof result !== "object") return "";
+  const record = result as {
+    response?: unknown;
+    choices?: Array<{ message?: { content?: unknown } }>;
+  };
+  if (typeof record.response === "string") return record.response;
+  const content = record.choices?.[0]?.message?.content;
+  return typeof content === "string" ? content : "";
 }
 
 export class WorkersAiProvider implements LlmProvider {
@@ -13,7 +26,7 @@ export class WorkersAiProvider implements LlmProvider {
 
   constructor(
     private readonly ai: Ai,
-    private readonly model: string,
+    readonly model: string,
   ) {}
 
   async complete(messages: ChatMessage[]): Promise<string> {
@@ -22,23 +35,20 @@ export class WorkersAiProvider implements LlmProvider {
       max_tokens: 400,
       temperature: 0.3,
     });
-    if (typeof result === "object" && result && "response" in result) {
-      return String((result as { response?: string }).response ?? "");
-    }
-    return "";
+    return readModelText(result).trim();
   }
 }
 
 export class ScriptedLlmProvider implements LlmProvider {
   readonly name = "scripted";
+  readonly model = "scripted";
 
   async complete(): Promise<string> {
     return "";
   }
 }
 
-export function createLlmProvider(ai: Ai | undefined, model: string, demoMode: boolean): LlmProvider {
-  if (ai && !demoMode) return new WorkersAiProvider(ai, model);
+export function createLlmProvider(ai: Ai | undefined, model: string): LlmProvider {
   if (ai) return new WorkersAiProvider(ai, model);
   return new ScriptedLlmProvider();
 }

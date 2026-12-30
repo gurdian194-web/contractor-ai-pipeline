@@ -5,7 +5,7 @@ import { parseInboundEmail } from "./domain/email-parse";
 import { calculateEstimate } from "./domain/estimate";
 import { decideFollowUp, followUpCopy, planFollowUps, stageAfterFollowUp } from "./domain/followup";
 import { extractAnswers, greeting, nextQualifierPrompt } from "./domain/qualify";
-import { missingQualificationFields, scoreLead } from "./domain/scoring";
+import { missingQualificationFields, normalizeTimeline, scoreLead } from "./domain/scoring";
 import type { EstimateLineInput, PriceItem, QualificationAnswers, Stage } from "./domain/types";
 import { STAGES } from "./domain/types";
 import { bytesToBase64, renderEstimatePdf } from "./pdf/estimate-pdf";
@@ -115,7 +115,12 @@ async function scheduleFollowUps(db: SqlDb, leadId: string, startedAt: string): 
   }
 }
 
-async function applyQualification(env: AppEnv, lead: LeadRow, answers: QualificationAnswers): Promise<LeadRow> {
+async function applyQualification(
+  env: AppEnv,
+  lead: LeadRow,
+  answers: QualificationAnswers,
+  options?: { skipChatNotice?: boolean },
+): Promise<LeadRow> {
   const scored = scoreLead(answers);
   const settings = await getSettings(env.db);
   const complete = missingQualificationFields(answers).length === 0;
@@ -132,7 +137,7 @@ async function applyQualification(env: AppEnv, lead: LeadRow, answers: Qualifica
     answers.projectType ?? null,
     answers.scope ?? null,
     answers.budgetRange ?? null,
-    answers.timeline ?? null,
+    answers.timeline ? normalizeTimeline(answers.timeline) : null,
     answers.city ?? null,
     answers.zip ?? null,
     answers.homeowner === null || answers.homeowner === undefined ? null : answers.homeowner ? 1 : 0,
@@ -150,7 +155,7 @@ async function applyQualification(env: AppEnv, lead: LeadRow, answers: Qualifica
     await logActivity(env.db, lead.id, "qualified", `${scored.band} · ${scored.points} pts. ${scored.rationale}`);
     if (scored.band === "hot" && booking) {
       const body = `Thanks ${lead.name.split(" ")[0]}. This looks like a strong fit. Book a free site visit here: ${booking}`;
-      await addMessage(env.db, lead.id, "outbound", "chat", body);
+      if (!options?.skipChatNotice) await addMessage(env.db, lead.id, "outbound", "chat", body);
       if (lead.email) {
         await sendAndLog(env, lead.email, `Book your site visit with ${settings.company_name}`, body);
       }
@@ -322,9 +327,16 @@ export async function startChat(env: AppEnv, input: { name?: string; email?: str
   });
   const chatToken = id();
   await env.db.prepare("UPDATE leads SET chat_token = ? WHERE id = ?").bind(chatToken, lead.id).run();
-  const hello = greeting(settings.company_name || "our team");
+  const fallback = greeting(settings.company_name || "our team");
+  const hello = env.llm.name === "scripted"
+    ? fallback
+    : await env.llm.complete([
+      { role: "system", content: "You are the website project assistant for a remodeling contractor. Greet the visitor by first name only. Do not assume a title or gender. Ask what remodeling project they are planning. Do not invent project details. Keep it under 40 words." },
+      { role: "user", content: `Visitor name: ${lead.name}. Company: ${settings.company_name || "our team"}.` },
+    ]);
+  if (!hello) throw new Error("The qualifier model returned an empty reply.");
   await addMessage(env.db, lead.id, "outbound", "chat", hello);
-  return { leadId: lead.id, chatToken, reply: hello };
+  return { leadId: lead.id, chatToken, reply: hello, qualifier: env.llm.name, model: env.llm.model };
 }
 
 export async function chatTurn(env: AppEnv, leadId: string, message: string, chatToken: string) {
@@ -346,25 +358,22 @@ export async function chatTurn(env: AppEnv, leadId: string, message: string, cha
   const llmHint = await maybeLlmExtract(env, lead, text, answers);
   if (llmHint) answers = { ...answers, ...definedFields(llmHint) };
 
-  const updated = await applyQualification(env, { ...lead, followup_stopped: 1 }, answers);
+  const updated = await applyQualification(env, { ...lead, followup_stopped: 1 }, answers, {
+    skipChatNotice: env.llm.name !== "scripted",
+  });
   const missing = missingQualificationFields(answersFromLead(updated));
-  let reply: string;
-  if (missing.length === 0) {
-    const band = updated.score ?? "warm";
-    reply = band === "hot" && updated.booking_url
+  const fallback = missing.length === 0
+    ? (updated.score === "hot" && updated.booking_url
       ? `Thank you. I scored this as a hot lead. Book a site visit here: ${updated.booking_url}`
-      : `Thank you. I have what I need and scored this lead ${band}. The team will follow up shortly.`;
-  } else {
-    reply = nextQualifierPrompt(answersFromLead(updated)) || "Thanks — tell me a little more.";
-    const polished = await maybeLlmReply(env, updated, text, reply);
-    if (polished) reply = polished;
-  }
+      : `Thank you. I have what I need and scored this lead ${updated.score ?? "warm"}. The team will follow up shortly.`)
+    : (nextQualifierPrompt(answersFromLead(updated)) || "Thanks — tell me a little more.");
+  const reply = await qualifierReply(env, updated, text, fallback, missing.length === 0);
   await addMessage(env.db, leadId, "outbound", "chat", reply);
   if (missing.length > 0) {
     await env.db.prepare("UPDATE leads SET followup_stopped = 0 WHERE id = ?").bind(leadId).run();
     await scheduleFollowUps(env.db, leadId, nowIso());
   }
-  return { reply, lead: withoutChatToken(await getLead(env.db, leadId)), done: missing.length === 0 };
+  return { reply, lead: withoutChatToken(await getLead(env.db, leadId)), done: missing.length === 0, qualifier: env.llm.name, model: env.llm.model };
 }
 
 function definedFields(input: Partial<QualificationAnswers>): Partial<QualificationAnswers> {
@@ -410,20 +419,22 @@ async function maybeLlmExtract(
   }
 }
 
-async function maybeLlmReply(env: AppEnv, lead: LeadRow, text: string, fallback: string): Promise<string | null> {
-  if (env.llm.name === "scripted") return null;
-  try {
-    const reply = await env.llm.complete([
-      {
-        role: "system",
-        content: "You qualify remodeling leads. Ask one short question. Do not invent prices. Keep it under 40 words.",
-      },
-      { role: "user", content: `Lead said: ${text}\nAsk next: ${fallback}\nKnown: ${JSON.stringify(answersFromLead(lead))}` },
-    ]);
-    return reply.trim() || null;
-  } catch {
-    return null;
-  }
+async function qualifierReply(env: AppEnv, lead: LeadRow, text: string, fallback: string, done: boolean): Promise<string> {
+  if (env.llm.name === "scripted") return fallback;
+  const reply = await env.llm.complete([
+    {
+      role: "system",
+      content: done
+        ? "You are the website project assistant for a remodeling contractor. Write one short closing reply. Do not invent prices, appointments, or project details. If a booking link is provided, include it exactly and invite the visitor to book. Do not say a visit is already booked. Keep it under 45 words."
+        : "You are the website project assistant for a remodeling contractor. Ask exactly one short question that collects the next missing detail named in the required reply intent. Do not invent prices, rooms, measurements, or other project details. Do not assume a title or gender. Keep it under 40 words.",
+    },
+    {
+      role: "user",
+      content: `Lead said: ${text}\nRequired reply intent: ${fallback}\nKnown details: ${JSON.stringify(answersFromLead(lead))}`,
+    },
+  ]);
+  if (!reply) throw new Error("The qualifier model returned an empty reply.");
+  return reply;
 }
 
 export async function captureEmail(env: AppEnv, payload: { from: string; subject?: string; text?: string }) {

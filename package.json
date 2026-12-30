@@ -14,6 +14,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "db:migrate:local": "wrangler d1 migrations apply contractor-ai-pipeline --local",
+    "dev:worker": "npm run css && wrangler dev --local --port 8787",
     "deploy": "npm run build && wrangler deploy"
   },
   "devDependencies": {

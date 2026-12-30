@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { missingQualificationFields, normalizeBudget, scoreLead } from "../src/domain/scoring";
+import { missingQualificationFields, normalizeBudget, normalizeTimeline, scoreLead } from "../src/domain/scoring";
 
 describe("scoreLead", () => {
   it("marks a ready homeowner with budget and urgency as hot", () => {
@@ -43,6 +43,10 @@ describe("scoreLead", () => {
       homeowner: true,
     });
     expect(result.band).toBe("warm");
+  });
+
+  it("normalizes a couple-of-months start window", () => {
+    expect(normalizeTimeline("We want to start in the next couple of months.")).toBe("1_2_months");
   });
 
   it("reads a dollar budget without treating a ZIP as money", () => {

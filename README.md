@@ -20,7 +20,7 @@ Contractor AI Pipeline keeps the whole path in one place:
 6. Follow up on day 2, 5, and 10 unless the lead replies.
 7. Give the owner a daily list of who to call.
 
-The live qualifier uses Meta Llama 3.1 8B Instruct on Cloudflare Workers AI. The model sits behind a provider interface, so another open model can replace it without rewriting the CRM. Email uses the same pattern: Resend when a key is present, otherwise the demo logs every message.
+The live qualifier uses Meta Llama 3.1 8B Instruct on Cloudflare Workers AI, through the still-active `@cf/meta/llama-3.1-8b-instruct-fast` model id. The original `@cf/meta/llama-3.1-8b-instruct` id was deprecated on May 30, 2026, and the Workers AI binding rejects it. The model sits behind a provider interface, so another open model can replace it without rewriting the CRM. Email uses the same pattern: Resend when a key is present, otherwise the demo logs every message.
 
 ## Architecture
 
@@ -30,7 +30,8 @@ flowchart LR
   Chat[Chat widget] --> API
   Email[Inbound email] --> API
   WA[WhatsApp adapter stub] -.-> API
-  API --> D1[(D1 CRM)]
+  API --> DO[(Durable Object SQLite)]
+  API -.-> D1[(Optional D1 adapter)]
   API --> AI[Workers AI Llama 3.1]
   API --> PDF[Estimate PDF]
   API --> Mail[Email provider]
@@ -69,9 +70,10 @@ Requirements: Node.js 20+ and npm.
 ```bash
 npm install
 npm run css
-npx wrangler d1 migrations apply contractor-ai-pipeline --local
 npx wrangler dev --local --port 8787
 ```
+
+Local Wrangler stores the CRM in a SQLite-backed Durable Object. D1 is optional: set `STORAGE` to `d1` and bind a `DB` database if you want that adapter instead.
 
 Open [http://127.0.0.1:8787](http://127.0.0.1:8787) for the CRM and [http://127.0.0.1:8787/site.html](http://127.0.0.1:8787/site.html) for the contractor website with the form and chat widget.
 
@@ -107,20 +109,19 @@ Copy `.env.example` to `.dev.vars` for local secrets. Do not commit real keys.
 | `RESEND_API_KEY` | Optional. Sends real email through Resend. |
 | `INBOUND_EMAIL_SECRET` | Required shared secret for `POST /api/inbound/email`. Send it in the `x-inbound-secret` header. |
 | `BOOKING_URL` | Fallback site-visit URL. The dashboard setting wins when saved. |
-| `LLM_MODEL` | Workers AI model id. Default `@cf/meta/llama-3.1-8b-instruct`. |
+| `LLM_MODEL` | Workers AI model id. Default `@cf/meta/llama-3.1-8b-instruct-fast`. |
 | `DEMO_MODE` | Set in `wrangler.jsonc`. Email stays logged unless a Resend key is set. |
 
 Dashboard settings cover company details, booking URL, follow-up days, tax rate, and service area.
 
 ## Deploy
 
-1. Create a D1 database: `npx wrangler d1 create contractor-ai-pipeline`
-2. Put the returned `database_id` in `wrangler.jsonc`.
-3. Apply migrations: `npx wrangler d1 migrations apply contractor-ai-pipeline --remote`
-4. Optional: `npx wrangler secret put RESEND_API_KEY`
-5. Deploy: `npm run deploy`
+1. Optional: `npx wrangler secret put RESEND_API_KEY`
+2. Deploy: `npm run deploy`
 
-The Worker serves the dashboard, public capture routes, PDF downloads, and cron jobs. The hourly cron sends due follow-ups. The 13:00 UTC cron emails the owner digest.
+The default deploy stores leads in the `CrmStore` Durable Object with SQLite. It does not create or modify a D1 database. To use D1 instead, add a `DB` binding, set `STORAGE` to `d1`, and apply `migrations/0001_init.sql`.
+
+The Worker serves the dashboard, public capture routes, PDF downloads, and cron jobs. The qualifier calls `@cf/meta/llama-3.1-8b-instruct-fast` through the Workers AI binding. The hourly cron sends due follow-ups. The 13:00 UTC cron emails the owner digest.
 
 Point a mail provider’s inbound webhook at `POST /api/inbound/email` with JSON `{ "from", "subject", "text" }` and the `x-inbound-secret` header. The capture desk can still simulate an inbound email without that header.
 
@@ -132,9 +133,10 @@ src/providers/     LLM, email, and channel interfaces
 src/pdf/           estimate PDF
 src/app.ts         CRM use cases
 src/index.ts       Worker routes and cron
+src/storage/       Durable Object SQLite store and optional D1 adapter
 public/            dashboard, demo site, embeddable widget
-migrations/        D1 schema
-tests/             scoring, estimate math, follow-up schedule
+migrations/        SQL schema used by the Durable Object and optional D1
+tests/             scoring, estimate math, follow-up schedule, DO storage
 ```
 
 ## Roadmap

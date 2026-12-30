@@ -37,7 +37,7 @@ export function normalizeTimeline(raw: string | null | undefined): string | null
   const text = raw.toLowerCase();
   if (/just looking|browsing|someday|no rush|research/.test(text)) return "looking";
   if (/asap|urgent|this week|immediately|2 weeks|two weeks|soon/.test(text)) return "asap";
-  if (/1\s*[-–to]+\s*2 month|next month|within a month|30 days|6 weeks/.test(text)) return "1_2_months";
+  if (/1\s*[-–to]+\s*2 month|next month|within a month|couple of months|30 days|6 weeks/.test(text)) return "1_2_months";
   if (/3\+|3 month|few months|this year|spring|summer|fall/.test(text)) return "3_plus";
   return text.slice(0, 80);
 }

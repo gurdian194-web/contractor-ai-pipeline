@@ -17,20 +17,17 @@
   "ai": {
     "binding": "AI"
   },
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "contractor-ai-pipeline",
-      "database_id": "00000000-0000-0000-0000-000000000001",
-      "migrations_dir": "migrations"
-    }
-  ],
+  "durable_objects": {
+    "bindings": [{ "name": "CRM", "class_name": "CrmStore" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CrmStore"] }],
   "triggers": {
     "crons": ["0 * * * *", "0 13 * * *"]
   },
   "vars": {
     "APP_NAME": "Hearth & Beam Pipeline",
     "DEMO_MODE": "true",
-    "LLM_MODEL": "@cf/meta/llama-3.1-8b-instruct"
+    "STORAGE": "durable-object",
+    "LLM_MODEL": "@cf/meta/llama-3.1-8b-instruct-fast"
   }
 }

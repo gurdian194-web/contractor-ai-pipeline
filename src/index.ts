@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import {
+  bootstrap,
   captureEmail,
   captureForm,
   chatTurn,
@@ -22,11 +23,17 @@ import {
 import { createEmailProvider } from "./providers/email";
 import { createLlmProvider } from "./providers/llm";
 import { allowRequest, clientKey, safePdfName } from "./security";
+import { d1Sql, durableObjectSql } from "./storage/adapters";
+import { CrmStore } from "./storage/durable";
+
+export { CrmStore };
 
 type Bindings = {
-  DB: D1Database;
+  CRM: DurableObjectNamespace<CrmStore>;
+  DB?: D1Database;
   AI?: Ai;
   ASSETS: Fetcher;
+  STORAGE?: string;
   DEMO_MODE?: string;
   LLM_MODEL?: string;
   RESEND_API_KEY?: string;
@@ -35,10 +42,11 @@ type Bindings = {
 };
 
 function appEnv(env: Bindings): AppEnv {
+  const useD1 = env.STORAGE === "d1" && env.DB;
   return {
-    db: env.DB,
+    db: useD1 ? d1Sql(env.DB!) : durableObjectSql(env.CRM.getByName("hearth-and-beam")),
     email: createEmailProvider(env.RESEND_API_KEY, "Hearth & Beam <hello@hearthandbeam.example>"),
-    llm: createLlmProvider(env.AI, env.LLM_MODEL || "@cf/meta/llama-3.1-8b-instruct", false),
+    llm: createLlmProvider(env.AI, env.LLM_MODEL || "@cf/meta/llama-3.1-8b-instruct-fast"),
     bookingUrlFallback: env.BOOKING_URL || "https://cal.com/hearth-and-beam/site-visit",
   };
 }
@@ -59,7 +67,17 @@ app.onError((error, c) => {
   return c.json({ error: error.message }, 400);
 });
 
-app.get("/api/health", (c) => c.json({ ok: true, service: "contractor-ai-pipeline" }));
+app.get("/api/health", async (c) => {
+  const runtime = appEnv(c.env);
+  await bootstrap(runtime);
+  return c.json({
+    ok: true,
+    service: "contractor-ai-pipeline",
+    storage: c.env.STORAGE === "d1" && c.env.DB ? "d1" : "durable-object-sqlite",
+    llm: runtime.llm.name,
+    model: runtime.llm.model,
+  });
+});
 
 app.get("/api/dashboard", async (c) => c.json(await listDashboard(appEnv(c.env))));
 app.get("/api/prices", async (c) => c.json({ items: await listPrices(appEnv(c.env)) }));
