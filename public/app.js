@@ -35,6 +35,15 @@ const stageLabel = {
 const money = (cents) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format((cents || 0) / 100);
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+function pretty(value, money = false) {
+  let t = String(value ?? "").trim();
+  if (!t) return "";
+  t = t.replace(/^(\d+k?)_(\d+k?)$/i, (_, lo, hi) => { if (/k$/i.test(hi) && !/k$/i.test(lo)) lo += "k"; return money ? `$${lo}–$${hi}` : `${lo}–${hi}`; });
+  t = t.replace(/^(\d+k?)_plus$/i, (_, n) => (money ? `$${n}+` : `${n}+`)).replace(/^under_(\d+k?)$/i, (_, n) => (money ? `Under $${n}` : `Under ${n}`));
+  t = t.replace(/^(\d+)_(\d+)_([a-z]+)$/i, "$1–$2 $3").replaceAll("_", " ");
+  return t[0].toUpperCase() + t.slice(1);
+}
+
 const ICONS = {
   external: '<path d="M13.5 5.5h5v5"/><path d="m18.5 5.5-8 8"/><path d="M16.5 14v4.5h-11v-11H10"/>',
   theme: '<circle cx="12" cy="12" r="7.5"/><path d="M12 4.5v15a7.5 7.5 0 0 0 0-15z" fill="currentColor" stroke="none"/>',
@@ -46,6 +55,10 @@ const ICONS = {
   doc: '<path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4"/><path d="M10 13h5M10 16.5h5"/>',
   send: '<path d="M4 12h12"/><path d="m12 6 6 6-6 6"/>',
   mail: '<rect x="3.5" y="5.5" width="17" height="13"/><path d="m4 7 8 6 8-6"/>',
+  board: '<rect x="3.5" y="4.5" width="5" height="15" rx="1.5"/><rect x="9.5" y="4.5" width="5" height="10" rx="1.5"/><rect x="15.5" y="4.5" width="5" height="12.5" rx="1.5"/>',
+  ruler: '<path d="M4 15.5 15.5 4 20 8.5 8.5 20z"/><path d="m8 11.5 2 2M10.5 9l1.5 1.5M13 6.5l2 2"/>',
+  inbox: '<path d="M4 13.5 6.5 5.5h11l2.5 8v5H4z"/><path d="M4 13.5h4.5l1 2h5l1-2H20"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M6 18l1.6-1.6M16.4 7.6 18 6"/>',
   bolt: '<path d="M13 3.5 6 13.5h5l-1 7 7-10h-5z"/>',
 };
 
@@ -173,7 +186,7 @@ function sheetHead(view, title, lede, actions = "") {
   return `
     <div class="sheet-head">
       <div>
-        <p class="callout">Sheet ${sheetNo[view]} · ${escapeHtml(state.data?.settings?.company_name || "Hearth & Beam")}</p>
+        <p class="callout">${escapeHtml(state.data?.settings?.company_name || "Hearth & Beam")}</p>
         <h1>${escapeHtml(title)}</h1>
         ${lede ? `<p>${lede}</p>` : ""}
       </div>
@@ -373,7 +386,7 @@ function renderSettings() {
 /* ---------- Render ---------- */
 function updateChrome() {
   document.getElementById("view-title").textContent = titles[state.view];
-  document.title = `${sheetNo[state.view]} ${titles[state.view]} · Hearth & Beam`;
+  document.title = `${titles[state.view]} · Hearth & Beam`;
   document.querySelectorAll(".nav-btn").forEach((btn) => {
     const on = btn.dataset.view === state.view;
     btn.classList.toggle("is-active", on);
@@ -523,8 +536,8 @@ async function openLead(id) {
       </div>
       <dl class="specs">
         <div><dt class="callout">Project</dt><dd>${escapeHtml(lead.project_type || "—")}</dd></div>
-        <div><dt class="callout">Budget</dt><dd>${escapeHtml(lead.budget_range || "—")}</dd></div>
-        <div><dt class="callout">Timeline</dt><dd>${escapeHtml(lead.timeline || "—")}</dd></div>
+        <div><dt class="callout">Budget</dt><dd>${escapeHtml(pretty(lead.budget_range, true) || "—")}</dd></div>
+        <div><dt class="callout">Timeline</dt><dd>${escapeHtml(pretty(lead.timeline) || "—")}</dd></div>
         <div><dt class="callout">Location</dt><dd>${escapeHtml([lead.city, lead.zip].filter(Boolean).join(" ") || "—")}</dd></div>
       </dl>
       ${lead.scope ? `<p>${escapeHtml(lead.scope)}</p>` : ""}
@@ -539,7 +552,7 @@ async function openLead(id) {
       <div>
         <p class="callout" style="margin-bottom:8px">Estimates</p>
         <div class="stack" style="gap:6px">
-          ${detail.estimates.map((est) => `<a class="est-row" href="/api/estimates/${encodeURIComponent(est.id)}/pdf" target="_blank" rel="noreferrer"><span style="display:flex;gap:10px;align-items:center">${icon("doc", 'width="16" height="16"')}<span class="mono">${escapeHtml(est.number)}</span></span><span class="mono">${escapeHtml(money(est.total_cents))}</span></a>`).join("") || `<p class="muted">None yet. Build one on sheet A-103.</p>`}
+          ${detail.estimates.map((est) => `<a class="est-row" href="/api/estimates/${encodeURIComponent(est.id)}/pdf" target="_blank" rel="noreferrer"><span style="display:flex;gap:10px;align-items:center">${icon("doc", 'width="16" height="16"')}<span class="mono">${escapeHtml(est.number)}</span></span><span class="mono">${escapeHtml(money(est.total_cents))}</span></a>`).join("") || `<p class="muted">None yet. Build one in Free estimate.</p>`}
         </div>
       </div>
     </div>`;

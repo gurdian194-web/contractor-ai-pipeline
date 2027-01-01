@@ -59,3 +59,13 @@ photos to validate with the client (none were provided, so the site uses line dr
 ## References
 Santalarch (monumental type over a visible grid), SPAN (dark premium home-services product), Raycast (dark canvas,
 one owned accent), Linear (finish level only).
+
+## v2 — "Measure twice, softened" (2026-12-31)
+Tras la revisión de Iker en Vouch (muy editorial/tosco), se aplica la misma dirección suavizada:
+- Big Shoulders en mayúsculas → **Archivo** 650 en caso oración (un poco expandida); IBM Plex → **Figtree**. Sin etiquetas monoespaciadas en mayúsculas.
+- Radio único 12px; tags → píldoras; botones de 42px con hover que sube y press a .97; naranja con brillo.
+- Pestañas de planos A-101…A-105 → píldoras con íconos propios; la barra inferior móvil usa los mismos íconos.
+- Métricas como tarjetas con entrada escalonada; la clave (pipeline abierto) con brillo naranja detrás.
+- Drawer flotante (bottom sheet en móvil), riel de etapas en píldoras, burbujas redondeadas, valores legibles ("$5k–$15k").
+- Sitio: se mantienen el marco que se dibuja, la cinta de medir y el sello; titulares en caso oración, filas de trabajos y pasos como tarjetas, brillo naranja en el hero. El chat embebido adopta el mismo radio y tipografía.
+- Sin cambios de rutas: `/api/public/form`, la API del chat embebido y `POST /api/leads/:id/stage` quedan iguales.

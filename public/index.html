@@ -13,7 +13,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..700&family=Figtree:wght@400..700&display=swap" rel="stylesheet" />
   <link rel="icon" href="/favicon.svg" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="stylesheet" href="/styles.css" />
@@ -32,16 +32,16 @@
         </svg>
         <div>
           <p class="name" id="company-name">Hearth &amp; Beam</p>
-          <p class="sub">Pipeline · Sheet set</p>
+          <p class="sub">Remodeling pipeline</p>
         </div>
       </div>
 
       <nav class="sheets" aria-label="Sheets">
-        <button class="sheet-tab nav-btn" data-view="pipeline"><span class="no">A-101</span><span class="label">Pipeline</span></button>
-        <button class="sheet-tab nav-btn" data-view="today"><span class="no">A-102</span><span class="label">Today’s calls</span><span class="badge" data-badge="today" hidden></span></button>
-        <button class="sheet-tab nav-btn" data-view="estimate"><span class="no">A-103</span><span class="label">Free estimate</span></button>
-        <button class="sheet-tab nav-btn" data-view="inbox"><span class="no">A-104</span><span class="label">Capture desk</span></button>
-        <button class="sheet-tab nav-btn" data-view="settings"><span class="no">A-105</span><span class="label">Settings</span></button>
+        <button class="sheet-tab nav-btn" data-view="pipeline"><span data-icon="board"></span><span class="label">Pipeline</span></button>
+        <button class="sheet-tab nav-btn" data-view="today"><span data-icon="phone"></span><span class="label">Today’s calls</span><span class="badge" data-badge="today" hidden></span></button>
+        <button class="sheet-tab nav-btn" data-view="estimate"><span data-icon="ruler"></span><span class="label">Free estimate</span></button>
+        <button class="sheet-tab nav-btn" data-view="inbox"><span data-icon="inbox"></span><span class="label">Capture desk</span></button>
+        <button class="sheet-tab nav-btn" data-view="settings"><span data-icon="gear"></span><span class="label">Settings</span></button>
       </nav>
 
       <div class="titleblock">
@@ -68,11 +68,11 @@
   </div>
 
   <nav class="tabbar" aria-label="Sheets">
-    <button class="nav-btn" data-view="pipeline"><span class="no">A-101</span><span class="label">Pipeline</span></button>
-    <button class="nav-btn" data-view="today"><span class="no">A-102</span><span class="label">Calls</span></button>
-    <button class="nav-btn" data-view="estimate"><span class="no">A-103</span><span class="label">Estimate</span></button>
-    <button class="nav-btn" data-view="inbox"><span class="no">A-104</span><span class="label">Capture</span></button>
-    <button class="nav-btn" data-view="settings"><span class="no">A-105</span><span class="label">Settings</span></button>
+    <button class="nav-btn" data-view="pipeline"><span data-icon="board"></span><span class="label">Pipeline</span></button>
+    <button class="nav-btn" data-view="today"><span data-icon="phone"></span><span class="label">Calls</span></button>
+    <button class="nav-btn" data-view="estimate"><span data-icon="ruler"></span><span class="label">Estimate</span></button>
+    <button class="nav-btn" data-view="inbox"><span data-icon="inbox"></span><span class="label">Capture</span></button>
+    <button class="nav-btn" data-view="settings"><span data-icon="gear"></span><span class="label">Settings</span></button>
   </nav>
 
   <div class="scrim" id="scrim"></div>

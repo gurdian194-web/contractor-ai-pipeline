@@ -10,32 +10,32 @@
 
   // The widget carries its own styles so it looks the same on any host page.
   const css = `
-#hb-chat-toggle{position:fixed;right:20px;bottom:20px;z-index:45;display:inline-flex;align-items:center;gap:10px;height:52px;padding:0 20px 0 16px;border:1px solid #ff5b1f;background:#ff5b1f;color:#160700;font:600 14px "IBM Plex Sans",system-ui,sans-serif;border-radius:3px;cursor:pointer;box-shadow:0 18px 40px -16px rgba(255,91,31,.6);transition:transform 140ms cubic-bezier(.22,1,.36,1),background 150ms ease}
+#hb-chat-toggle{position:fixed;right:20px;bottom:20px;z-index:45;display:inline-flex;align-items:center;gap:10px;height:52px;padding:0 20px 0 16px;border:1px solid #ff5b1f;background:#ff5b1f;color:#160700;font:600 14px "Figtree",system-ui,sans-serif;border-radius:999px;cursor:pointer;box-shadow:0 18px 40px -16px rgba(255,91,31,.6);transition:transform 140ms cubic-bezier(.22,1,.36,1),background 150ms ease}
 #hb-chat-toggle:hover{background:#ff7a45}
 #hb-chat-toggle:active{transform:scale(.97)}
 #hb-chat-toggle:focus-visible{outline:2px solid #fff;outline-offset:3px}
 #hb-chat-toggle svg{width:18px;height:18px}
 #hb-chat-toggle .hb-dot{width:8px;height:8px;background:#160700;border-radius:99px;animation:hbPulse 2.2s ease-out infinite}
-#hb-chat{position:fixed;right:20px;bottom:84px;z-index:45;width:min(380px,calc(100vw - 24px));max-height:min(600px,calc(100dvh - 110px));display:flex;flex-direction:column;background:#0f1b2b;color:#eaf1f8;border:1px solid rgba(170,205,255,.22);font:14px/1.45 "IBM Plex Sans",system-ui,sans-serif;box-shadow:0 40px 100px -30px rgba(0,0,0,.8);transform-origin:100% 100%;animation:hbOpen 320ms cubic-bezier(.22,1,.36,1) both}
+#hb-chat{border-radius:16px;overflow:hidden;position:fixed;right:20px;bottom:84px;z-index:45;width:min(380px,calc(100vw - 24px));max-height:min(600px,calc(100dvh - 110px));display:flex;flex-direction:column;background:#0f1b2b;color:#eaf1f8;border:1px solid rgba(170,205,255,.22);font:14px/1.45 "Figtree",system-ui,sans-serif;box-shadow:0 40px 100px -30px rgba(0,0,0,.8);transform-origin:100% 100%;animation:hbOpen 320ms cubic-bezier(.22,1,.36,1) both}
 #hb-chat[hidden]{display:none}
 #hb-chat *{box-sizing:border-box}
 #hb-chat .hb-head{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid rgba(170,205,255,.14)}
-#hb-chat .hb-t{font:800 21px/1 "Big Shoulders Display",system-ui,sans-serif;text-transform:uppercase;letter-spacing:.02em}
-#hb-chat .hb-s{display:flex;align-items:center;gap:6px;font:10.5px "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:#8397ad;margin-top:4px}
+#hb-chat .hb-t{font:600 18px/1.15 "Archivo","Figtree",system-ui,sans-serif;letter-spacing:-.02em}
+#hb-chat .hb-s{display:flex;align-items:center;gap:6px;font:500 12.5px "Figtree",system-ui,sans-serif;color:#8397ad;margin-top:4px}
 #hb-chat .hb-s i{width:6px;height:6px;border-radius:99px;background:#3ddc97}
 #hb-chat .hb-x{margin-left:auto;width:32px;height:32px;display:grid;place-items:center;border:0;background:transparent;color:#b9c7d6;cursor:pointer}
 #hb-chat .hb-x:hover{color:#fff}
 #hb-chat .hb-x svg{width:16px;height:16px}
 #hb-identity{display:grid;gap:8px;padding:14px 16px;border-bottom:1px solid rgba(170,205,255,.14)}
 #hb-identity p{margin:0 0 2px;color:#b9c7d6;font-size:13px}
-#hb-chat input{width:100%;border:1px solid rgba(170,205,255,.22);background:#0a1320;color:#eaf1f8;padding:10px 12px;font:inherit;border-radius:3px}
+#hb-chat input{width:100%;border:1px solid rgba(170,205,255,.22);background:#0a1320;color:#eaf1f8;padding:10px 12px;font:inherit;border-radius:12px}
 #hb-chat input::placeholder{color:#566b82}
 #hb-chat input:focus{outline:none;border-color:#ff5b1f;box-shadow:0 0 0 3px rgba(255,91,31,.18)}
-#hb-identity button{height:42px;border:0;background:#ff5b1f;color:#160700;font:600 14px "IBM Plex Sans",system-ui,sans-serif;border-radius:3px;cursor:pointer}
+#hb-identity button{height:42px;border:0;background:#ff5b1f;color:#160700;font:600 14px "Figtree",system-ui,sans-serif;border-radius:12px;cursor:pointer}
 #hb-identity button:hover{background:#ff7a45}
 #hb-identity button[disabled]{opacity:.55}
 #hb-log{flex:1;min-height:210px;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
-#hb-log .hb-msg{max-width:86%;padding:9px 12px;font-size:13.5px;white-space:pre-wrap;animation:hbMsg 260ms cubic-bezier(.22,1,.36,1) both}
+#hb-log .hb-msg{max-width:86%;padding:10px 13px;border-radius:14px;font-size:13.5px;white-space:pre-wrap;animation:hbMsg 260ms cubic-bezier(.22,1,.36,1) both}
 #hb-log .hb-bot{align-self:flex-start;background:#15243a}
 #hb-log .hb-me{align-self:flex-end;background:rgba(255,91,31,.16)}
 #hb-log .hb-err{align-self:flex-start;background:rgba(255,90,95,.13);color:#ffb4b6}
