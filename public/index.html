@@ -1,50 +1,83 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Hearth & Beam Pipeline</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Hearth &amp; Beam — Pipeline</title>
+  <meta name="theme-color" content="#0a1320" />
+  <script>
+    try {
+      const saved = localStorage.getItem("hb-theme");
+      if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
+    } catch {}
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,680&family=Outfit:wght@380;450;560;650&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..700&family=Figtree:wght@400..700&display=swap" rel="stylesheet" />
   <link rel="icon" href="/favicon.svg" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
-<body class="min-h-screen overflow-x-hidden">
-  <div class="mx-auto flex min-h-screen w-full max-w-[1440px]">
-    <aside class="hidden w-64 shrink-0 border-r border-[#e4d8c6] bg-[#24382e] px-5 py-6 text-[#f6f1e8] md:flex md:flex-col">
-      <p class="text-xs uppercase tracking-[0.22em] text-[#e7c7b2]">NORTA demo</p>
-      <h1 class="font-display mt-2 text-3xl leading-none">Hearth & Beam</h1>
-      <p class="mt-3 text-sm text-[#d9cfc0]">Sales pipeline for a remodeling crew.</p>
-      <nav class="mt-8 space-y-1 text-sm">
-        <button data-view="pipeline" class="nav-btn w-full rounded-xl px-3 py-2 text-left">Pipeline</button>
-        <button data-view="today" class="nav-btn w-full rounded-xl px-3 py-2 text-left">Today’s calls</button>
-        <button data-view="estimate" class="nav-btn w-full rounded-xl px-3 py-2 text-left">Free estimate</button>
-        <button data-view="inbox" class="nav-btn w-full rounded-xl px-3 py-2 text-left">Capture desk</button>
-        <button data-view="settings" class="nav-btn w-full rounded-xl px-3 py-2 text-left">Settings</button>
-      </nav>
-      <div class="mt-auto space-y-2 pt-8 text-sm">
-        <a href="/site.html" class="block rounded-xl bg-[#c45c26] px-3 py-2 text-center text-white">Open demo website</a>
-        <button id="reset-demo" class="w-full rounded-xl border border-[#6d8578] px-3 py-2">Reset sample data</button>
-      </div>
-    </aside>
+<body class="grid-bg">
+  <a class="skip-link" href="#view">Skip to content</a>
+  <div class="progress" id="progress" aria-hidden="true"></div>
 
-    <main class="min-w-0 flex-1 px-4 py-5 md:px-8">
-      <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
+  <div class="crm">
+    <header class="titlebar">
+      <div class="brandcell">
+        <svg class="logo draw" width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">
+          <path class="wall" d="M9 18v15h22V18" stroke-width="2.6" />
+          <path class="roof" d="M5 20 20 7l15 13" stroke-width="2.6" />
+          <path class="wall" d="M17 33v-8h6v8" stroke-width="2" />
+        </svg>
         <div>
-          <p class="text-xs uppercase tracking-[0.18em] text-[#8a6a52]">Contractor CRM</p>
-          <h2 id="view-title" class="font-display text-4xl">Pipeline</h2>
+          <p class="name" id="company-name">Hearth &amp; Beam</p>
+          <p class="sub">Remodeling pipeline</p>
         </div>
-        <p id="status" class="text-sm text-[#6d6256]">Loading sample jobs…</p>
-      </header>
+      </div>
 
-      <section id="metrics" class="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-5"></section>
-      <section id="view"></section>
+      <nav class="sheets" aria-label="Sheets">
+        <button class="sheet-tab nav-btn" data-view="pipeline"><span data-icon="board"></span><span class="label">Pipeline</span></button>
+        <button class="sheet-tab nav-btn" data-view="today"><span data-icon="phone"></span><span class="label">Today’s calls</span><span class="badge" data-badge="today" hidden></span></button>
+        <button class="sheet-tab nav-btn" data-view="estimate"><span data-icon="ruler"></span><span class="label">Free estimate</span></button>
+        <button class="sheet-tab nav-btn" data-view="inbox"><span data-icon="inbox"></span><span class="label">Capture desk</span></button>
+        <button class="sheet-tab nav-btn" data-view="settings"><span data-icon="gear"></span><span class="label">Settings</span></button>
+      </nav>
+
+      <div class="titleblock">
+        <div class="tb-meta">
+          <span class="callout" id="tb-area">Austin, TX</span>
+          <span class="callout" id="tb-date"></span>
+        </div>
+        <p id="status" class="status" role="status" aria-live="polite">Loading sample jobs…</p>
+        <a href="/site.html" class="btn btn-quiet btn-sm" title="Open the public website"><span data-icon="external"></span>Website</a>
+        <button class="btn btn-quiet btn-icon" id="theme-toggle" type="button" aria-label="Switch light or dark"><span data-icon="theme"></span></button>
+        <button id="reset-demo" class="btn btn-quiet btn-icon" type="button" aria-label="Reset sample data" title="Reset sample data"><span data-icon="reset"></span></button>
+      </div>
+    </header>
+
+    <span class="hidden" id="view-title">Pipeline</span>
+    <main class="sheet" id="view" tabindex="-1">
+      <div class="sk" style="width:90px;height:12px"></div>
+      <div class="sk" style="width:min(420px,70%);height:70px;margin-top:12px"></div>
+      <div class="sk" style="width:100%;height:110px;margin-top:26px"></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:22px">
+        <div class="sk" style="height:380px"></div><div class="sk" style="height:380px"></div><div class="sk" style="height:380px"></div><div class="sk" style="height:380px"></div>
+      </div>
     </main>
   </div>
 
-  <div id="drawer" class="fixed inset-y-0 right-0 z-20 hidden w-full max-w-xl overflow-y-auto border-l border-[#e4d8c6] bg-[#fffdf9] p-6 shadow-2xl"></div>
+  <nav class="tabbar" aria-label="Sheets">
+    <button class="nav-btn" data-view="pipeline"><span data-icon="board"></span><span class="label">Pipeline</span></button>
+    <button class="nav-btn" data-view="today"><span data-icon="phone"></span><span class="label">Calls</span></button>
+    <button class="nav-btn" data-view="estimate"><span data-icon="ruler"></span><span class="label">Estimate</span></button>
+    <button class="nav-btn" data-view="inbox"><span data-icon="inbox"></span><span class="label">Capture</span></button>
+    <button class="nav-btn" data-view="settings"><span data-icon="gear"></span><span class="label">Settings</span></button>
+  </nav>
+
+  <div class="scrim" id="scrim"></div>
+  <aside id="drawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title"></aside>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
   <script src="/app.js"></script>
 </body>
 </html>

@@ -1,73 +1,367 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Hearth & Beam Remodeling · Austin</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Hearth &amp; Beam Remodeling · Austin</title>
+  <meta name="description" content="Austin kitchen, bath, and addition remodeling. Chat with the project assistant or request a free site visit." />
+  <meta name="theme-color" content="#0a1320" />
   <link rel="icon" href="/favicon.svg" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
-  <meta name="description" content="Austin kitchen, bath, and addition remodeling. Chat with the project assistant or request a site visit." />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,680&family=Outfit:wght@380;450;560&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..700&family=Figtree:wght@400..700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
-<body class="bg-[#f6f1e8] text-[#1c1915]">
-  <header class="mx-auto flex max-w-5xl items-center justify-between px-5 py-6">
-    <div>
-      <p class="text-xs uppercase tracking-[0.2em] text-[#8a6a52]">Austin remodeling</p>
-      <h1 class="font-display text-3xl">Hearth & Beam</h1>
-    </div>
-    <a href="/" class="rounded-full border border-[#d9cbb8] px-4 py-2 text-sm">Open the CRM</a>
+<body class="site grid-bg">
+  <a class="skip-link" href="#visit">Skip to the visit form</a>
+
+  <header class="site-nav" id="site-nav">
+    <a href="#top" class="brand" aria-label="Hearth &amp; Beam, back to top">
+      <svg class="logo draw" width="30" height="30" viewBox="0 0 40 40" aria-hidden="true">
+        <path class="wall" d="M9 18v15h22V18" stroke-width="2.6" />
+        <path class="roof" d="M5 20 20 7l15 13" stroke-width="2.6" />
+        <path class="wall" d="M17 33v-8h6v8" stroke-width="2" />
+      </svg>
+      Hearth &amp; Beam
+    </a>
+    <nav aria-label="Site">
+      <a href="#work" class="hide-sm">Work</a>
+      <a href="#process" class="hide-sm">Process</a>
+      <a href="/" class="hide-sm">Open the CRM</a>
+      <a href="#visit" class="btn btn-hivis btn-sm">Free site visit</a>
+    </nav>
   </header>
 
-  <main class="mx-auto grid max-w-5xl gap-8 px-5 pb-28 md:grid-cols-[1.2fr_0.8fr]">
-    <section>
-      <h2 class="font-display text-5xl leading-tight">Kitchens, baths, and additions built for how you actually live.</h2>
-      <p class="mt-4 max-w-xl text-lg text-[#5c534a]">Tell us about the house. The assistant asks the same questions a project lead would, then the crew follows up with a free estimate.</p>
-      <div class="mt-8 grid gap-3 sm:grid-cols-3">
-        <div class="rounded-2xl bg-white p-4"><p class="font-display text-2xl">18 yrs</p><p class="text-sm text-[#6d6256]">Local crews</p></div>
-        <div class="rounded-2xl bg-white p-4"><p class="font-display text-2xl">Free</p><p class="text-sm text-[#6d6256]">Site visit estimate</p></div>
-        <div class="rounded-2xl bg-white p-4"><p class="font-display text-2xl">787xx</p><p class="text-sm text-[#6d6256]">Austin metro</p></div>
+  <main id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <p class="mega" aria-hidden="true"><span>Hearth</span><span>&amp;</span><span>Beam</span></p>
+      <div class="hero-grid">
+        <div>
+          <p class="callout">Austin remodeling · Est. 18 yrs</p>
+          <h1 id="hero-title" style="margin-top:12px">Kitchens, baths and additions built for how you <em>actually live.</em></h1>
+          <p class="lede">Tell us about the house. The assistant asks the same questions a project lead would, then the crew follows up with a free estimate.</p>
+          <div class="ctas">
+            <a href="#visit" class="btn btn-hivis btn-lg">Request a site visit</a>
+            <button type="button" class="btn btn-lg" id="open-chat">Ask the assistant</button>
+          </div>
+        </div>
+        <div class="frame-col" data-frame="hero"></div>
+      </div>
+      <div class="hero-foot">
+        <div><strong>18 yrs</strong><span class="callout">Local crews</span></div>
+        <div><strong>Free</strong><span class="callout">Site visit estimate</span></div>
+        <div><strong>787xx</strong><span class="callout">Austin metro</span></div>
       </div>
     </section>
 
-    <form id="lead-form" class="rounded-3xl bg-white p-6 shadow-sm">
-      <h3 class="font-display text-2xl">Request a visit</h3>
-      <label class="mt-4 block text-sm">Name<input name="name" required class="mt-1 w-full rounded-xl border border-[#e4d8c6] px-3 py-2" /></label>
-      <label class="mt-3 block text-sm">Email<input name="email" type="email" required class="mt-1 w-full rounded-xl border border-[#e4d8c6] px-3 py-2" /></label>
-      <label class="mt-3 block text-sm">Phone<input name="phone" class="mt-1 w-full rounded-xl border border-[#e4d8c6] px-3 py-2" /></label>
-      <label class="mt-3 block text-sm">Project
-        <select name="projectType" class="mt-1 w-full rounded-xl border border-[#e4d8c6] px-3 py-2">
-          <option>Kitchen remodel</option>
-          <option>Bathroom remodel</option>
-          <option>Roof replacement</option>
-          <option>Home addition</option>
-          <option>Deck or patio</option>
-        </select>
-      </label>
-      <label class="mt-3 block text-sm">ZIP<input name="zip" class="mt-1 w-full rounded-xl border border-[#e4d8c6] px-3 py-2" placeholder="78704" /></label>
-      <label class="mt-3 block text-sm">What should we know?<textarea name="message" rows="3" class="mt-1 w-full rounded-xl border border-[#e4d8c6] px-3 py-2"></textarea></label>
-      <button class="mt-4 w-full rounded-xl bg-[#c45c26] px-4 py-3 text-white">Send project details</button>
-      <p id="form-status" class="mt-3 text-sm text-[#3f5c4c]"></p>
-    </form>
+    <section class="band" id="work" aria-labelledby="work-title">
+      <div class="band-head reveal">
+        <p class="callout">01 / Work</p>
+        <div>
+          <h2 id="work-title">What we build</h2>
+          <p>Five kinds of project, one crew that measures, builds and cleans up after itself.</p>
+        </div>
+      </div>
+      <div class="index-list">
+        <a href="#visit" class="index-row reveal" data-project="Kitchen remodel"><span class="no">A · 01</span><span class="nm">Kitchens</span><span class="ds">Cabinets, counters, layout changes and the plumbing and electrical behind them.</span></a>
+        <a href="#visit" class="index-row reveal" data-project="Bathroom remodel"><span class="no">A · 02</span><span class="nm">Baths</span><span class="ds">Showers, tile, vanities and accessible layouts.</span></a>
+        <a href="#visit" class="index-row reveal" data-project="Home addition"><span class="no">A · 03</span><span class="nm">Additions</span><span class="ds">More room on the lot you already own.</span></a>
+        <a href="#visit" class="index-row reveal" data-project="Roof replacement"><span class="no">A · 04</span><span class="nm">Roofs</span><span class="ds">Tear-off and replacement, sized to the house.</span></a>
+        <a href="#visit" class="index-row reveal" data-project="Deck or patio"><span class="no">A · 05</span><span class="nm">Decks &amp; patios</span><span class="ds">Outdoor space for Austin evenings.</span></a>
+      </div>
+    </section>
+
+    <section class="band" id="process" aria-labelledby="process-title">
+      <div class="band-head reveal">
+        <p class="callout">02 / Process</p>
+        <div>
+          <h2 id="process-title">Measure twice</h2>
+          <p>From the first message to a signed estimate, nothing falls through the cracks.</p>
+        </div>
+      </div>
+      <div class="steps" id="steps">
+        <div class="step"><span class="big">01</span><h3>Tell us about the house</h3><p>Use the form or chat with the assistant, day or night.</p></div>
+        <div class="step"><span class="big">02</span><h3>The right questions</h3><p>Scope, budget, timeline and ZIP, the way a project lead would ask.</p></div>
+        <div class="step"><span class="big">03</span><h3>Free site visit</h3><p>The crew calls you back and books a time to measure.</p></div>
+        <div class="step"><span class="big">04</span><h3>Written estimate</h3><p>A line-by-line PDF in your inbox, with no surprises later.</p></div>
+      </div>
+      <div class="tape" aria-hidden="true"><b id="tape"></b></div>
+    </section>
+
+    <section class="band" id="visit" aria-labelledby="visit-title">
+      <div class="band-head reveal">
+        <p class="callout">03 / Visit</p>
+        <div>
+          <h2 id="visit-title">Frame up your project</h2>
+          <p>Every detail you add raises another part of the frame. Send it and it lands straight in the crew’s pipeline.</p>
+        </div>
+      </div>
+      <div class="visit">
+        <div class="frame-wrap">
+          <div data-frame="build"></div>
+          <div class="frame-cap"><span class="callout" id="frame-label">Foundation not poured</span><span class="callout" id="frame-pct">0 / 6</span></div>
+        </div>
+
+        <div>
+        <form id="lead-form" class="visit-form" novalidate>
+          <h3>Request a visit</h3>
+          <div class="meter" aria-hidden="true" id="meter"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <label class="field">Name<input name="name" required autocomplete="name" class="input" /></label>
+          <div class="row2">
+            <label class="field">Email<input name="email" type="email" required autocomplete="email" class="input" /></label>
+            <label class="field">Phone<input name="phone" type="tel" autocomplete="tel" class="input" /></label>
+          </div>
+          <div class="row2">
+            <label class="field">Project
+              <select name="projectType" class="select">
+                <option>Kitchen remodel</option>
+                <option>Bathroom remodel</option>
+                <option>Roof replacement</option>
+                <option>Home addition</option>
+                <option>Deck or patio</option>
+              </select>
+            </label>
+            <label class="field">ZIP<input name="zip" inputmode="numeric" autocomplete="postal-code" class="input mono" placeholder="78704" /></label>
+          </div>
+          <label class="field">What should we know?<textarea name="message" rows="3" class="textarea" placeholder="Rough budget, timeline, anything that’s bugging you about the space."></textarea></label>
+          <button class="btn btn-hivis btn-lg" type="submit" id="lead-submit">Send project details</button>
+          <p id="form-status" class="form-status" role="status" aria-live="polite"></p>
+        </form>
+        <div class="stamp" id="stamp" role="status">
+          <span class="callout">Received</span>
+          <span class="big">In the pipeline</span>
+          <p class="muted">Thanks. Your project is in the pipeline. The crew will call to book the free site visit.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <a href="/" class="btn">Open the CRM</a>
+            <button type="button" class="btn btn-quiet" id="another">Send another project</button>
+          </div>
+        </div>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <footer class="site-foot">
+    <span>Hearth &amp; Beam Remodeling · Austin, TX</span>
+    <span class="mono">Kitchens · Baths · Additions · Roofs · Decks</span>
+  </footer>
 
   <script src="/embed.js" data-company="Hearth & Beam"></script>
   <script>
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    /* ---------- The frame drawing (one SVG, two uses) ---------- */
+    // Each part belongs to a stage. Stage n lights up when form field n is filled.
+    function frameSvg(id) {
+      return `
+      <svg class="frame" viewBox="0 0 560 400" role="img" aria-labelledby="${id}-t">
+        <title id="${id}-t">Line drawing of a house frame</title>
+        <rect class="glow" x="232" y="270" width="56" height="88" />
+        <rect class="glow" x="330" y="230" width="70" height="52" />
+        <g data-stage="1">
+          <path class="ln part" d="M40 358H520" />
+          <path class="ln part thin" d="M60 372H500" />
+        </g>
+        <g data-stage="2">
+          <path class="ln part" d="M80 358V190" /><path class="ln part" d="M480 358V190" />
+          <path class="ln part thin" d="M140 358V190" /><path class="ln part thin" d="M200 358V190" />
+          <path class="ln part thin" d="M310 358V190" /><path class="ln part thin" d="M420 358V190" />
+        </g>
+        <g data-stage="3">
+          <path class="ln part" d="M80 190H480" /><path class="ln part thin" d="M80 198H480" />
+          <path class="ln part" d="M330 230h70v52h-70z" /><path class="ln part thin" d="M365 230v52M330 256h70" />
+        </g>
+        <g data-stage="4">
+          <path class="ln part hv" d="M56 208 280 70l224 138" />
+          <path class="ln part thin" d="M140 160V190M200 123V190M360 123V190M420 160V190" />
+        </g>
+        <g data-stage="5">
+          <path class="ln part" d="M232 358V270h56v88" /><path class="ln part thin" d="M278 316h4" />
+        </g>
+        <g data-stage="6">
+          <path class="ln part hv" d="M280 70V50" /><path class="ln part" d="M380 118V84h26v50" />
+          <path class="ln part thin" d="M40 392H520M40 386v12M520 386v12" />
+        </g>
+        <text class="dimtxt" x="280" y="388" text-anchor="middle" dy="-2" style="paint-order:stroke;stroke:var(--bg);stroke-width:6px">32'-0"</text>
+        <text class="dimtxt" x="500" y="276" style="writing-mode:vertical-rl">13'-6"</text>
+      </svg>`;
+    }
+
+    function measure(root) {
+      root.querySelectorAll(".part").forEach((path) => {
+        const length = Math.ceil(path.getTotalLength ? path.getTotalLength() : 600);
+        path.style.setProperty("--l", length);
+      });
+    }
+
+    const heroSlot = document.querySelector('[data-frame="hero"]');
+    heroSlot.innerHTML = frameSvg("hero-frame");
+    const heroFrame = heroSlot.querySelector(".frame");
+    measure(heroFrame);
+    heroFrame.querySelectorAll("[data-stage]").forEach((group) => {
+      const stage = Number(group.dataset.stage);
+      group.querySelectorAll(".part").forEach((path, i) => {
+        path.classList.add("auto");
+        path.style.setProperty("--d", `${300 + stage * 220 + i * 70}ms`);
+      });
+    });
+    heroFrame.classList.add("intro");
+    window.setTimeout(() => heroFrame.classList.add("lit"), reduceMotion ? 0 : 2200);
+
+    const buildSlot = document.querySelector('[data-frame="build"]');
+    buildSlot.innerHTML = frameSvg("build-frame");
+    const buildFrame = buildSlot.querySelector(".frame");
+    measure(buildFrame);
+    // Faint dashed plan of the whole frame, so the empty state still reads as a drawing.
+    const ghost = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    ghost.setAttribute("class", "ghost");
+    ghost.setAttribute("aria-hidden", "true");
+    buildFrame.querySelectorAll(".part").forEach((path) => {
+      const copy = path.cloneNode();
+      copy.removeAttribute("style");
+      copy.setAttribute("class", "ln");
+      ghost.appendChild(copy);
+    });
+    buildFrame.insertBefore(ghost, buildFrame.querySelector("[data-stage]"));
+
+    /* ---------- The form raises the frame ---------- */
     const form = document.getElementById("lead-form");
+    const FIELD_ORDER = ["name", "email", "phone", "projectType", "zip", "message"];
+    const STAGE_LABELS = [
+      "Foundation not poured",
+      "Foundation poured",
+      "Walls framed",
+      "Top plate and window set",
+      "Rafters up",
+      "Door hung",
+      "Ready to send",
+    ];
+    const touched = new Set();
+
+    function filledCount() {
+      return FIELD_ORDER.filter((name) => {
+        const el = form.elements[name];
+        if (!el) return false;
+        if (name === "projectType") return touched.has(name);
+        return String(el.value || "").trim().length > 0;
+      }).length;
+    }
+
+    function updateFrame() {
+      const count = filledCount();
+      buildFrame.querySelectorAll("[data-stage]").forEach((group) => {
+        const on = Number(group.dataset.stage) <= count;
+        group.querySelectorAll(".part").forEach((path) => path.classList.toggle("on", on));
+      });
+      document.querySelectorAll("#meter i").forEach((bar, i) => bar.classList.toggle("on", i < count));
+      document.getElementById("frame-label").textContent = STAGE_LABELS[count];
+      document.getElementById("frame-pct").textContent = `${count} / 6`;
+    }
+
+    form.addEventListener("input", (event) => { if (event.target.name) touched.add(event.target.name); updateFrame(); });
+    form.addEventListener("change", (event) => { if (event.target.name) touched.add(event.target.name); updateFrame(); });
+
+    document.querySelectorAll(".index-row[data-project]").forEach((row) => {
+      row.addEventListener("click", () => {
+        form.elements.projectType.value = row.dataset.project;
+        touched.add("projectType");
+        updateFrame();
+      });
+    });
+
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
-      const data = Object.fromEntries(new FormData(form).entries());
-      const response = await fetch("/api/public/form", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      const payload = await response.json();
-      document.getElementById("form-status").textContent = payload.error
-        ? payload.error
-        : "Thanks. Your project is in the pipeline. Open the CRM to see it.";
-      if (!payload.error) form.reset();
+      const status = document.getElementById("form-status");
+      status.classList.remove("err");
+      if (!form.checkValidity()) {
+        const first = [...form.elements].find((el) => el.willValidate && !el.checkValidity());
+        status.classList.add("err");
+        status.textContent = first?.name === "email" && first.value ? "That email doesn’t look right." : "Name and email are needed so the crew can reach you.";
+        first?.focus();
+        return;
+      }
+      const submit = document.getElementById("lead-submit");
+      const original = submit.innerHTML;
+      submit.disabled = true;
+      submit.innerHTML = '<span class="spin" aria-hidden="true"></span>Sending';
+      try {
+        const data = Object.fromEntries(new FormData(form).entries());
+        const response = await fetch("/api/public/form", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        });
+        const payload = await response.json();
+        if (payload.error) {
+          status.classList.add("err");
+          status.textContent = payload.error;
+          return;
+        }
+        status.textContent = "Thanks. Your project is in the pipeline. Open the CRM to see it.";
+        buildFrame.querySelectorAll(".part").forEach((path) => path.classList.add("on"));
+        buildFrame.classList.add("lit");
+        document.getElementById("frame-label").textContent = "Framed. In the pipeline";
+        document.getElementById("frame-pct").textContent = "6 / 6";
+        form.reset();
+        touched.clear();
+        form.hidden = true;
+        document.getElementById("stamp").classList.add("show");
+      } catch {
+        status.classList.add("err");
+        status.textContent = "Couldn’t send right now. Try again in a moment.";
+      } finally {
+        submit.disabled = false;
+        submit.innerHTML = original;
+      }
     });
+
+    document.getElementById("another").addEventListener("click", () => {
+      document.getElementById("stamp").classList.remove("show");
+      document.getElementById("form-status").textContent = "";
+      buildFrame.classList.remove("lit");
+      form.hidden = false;
+      updateFrame();
+      form.elements.name.focus();
+    });
+
+    /* ---------- Chat shortcut ---------- */
+    document.getElementById("open-chat").addEventListener("click", () => {
+      const toggle = document.getElementById("hb-chat-toggle");
+      if (document.getElementById("hb-chat")?.hidden) toggle?.click();
+    });
+
+    /* ---------- Scroll: nav, reveals, process tape ---------- */
+    const nav = document.getElementById("site-nav");
+    const steps = [...document.querySelectorAll(".step")];
+    const tape = document.getElementById("tape");
+    const process = document.getElementById("process");
+    let ticking = false;
+    function onScroll() {
+      ticking = false;
+      nav.classList.toggle("is-solid", window.scrollY > 40);
+      const rect = process.getBoundingClientRect();
+      const span = rect.height + window.innerHeight * 0.2;
+      const p = Math.min(1, Math.max(0, (window.innerHeight * 0.8 - rect.top) / span));
+      tape.style.setProperty("--p", p.toFixed(3));
+      steps.forEach((step, i) => step.classList.toggle("on", p >= (i + 0.5) / steps.length));
+    }
+    window.addEventListener("scroll", () => {
+      if (!ticking) { ticking = true; requestAnimationFrame(onScroll); }
+    }, { passive: true });
+    onScroll();
+
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) { entry.target.classList.add("in"); io.unobserve(entry.target); }
+      });
+    }, { rootMargin: "0px 0px -8% 0px" });
+    document.querySelectorAll(".reveal").forEach((el, i) => {
+      el.style.transitionDelay = `${(i % 5) * 60}ms`;
+      io.observe(el);
+    });
+
+    updateFrame();
   </script>
 </body>
 </html>
